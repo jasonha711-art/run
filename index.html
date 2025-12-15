@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>隊伍挑戰三色輪盤</title>
+<style>
+    body { font-family: "Microsoft JhengHei", Arial, sans-serif; background: #2c3e50; color: #fff; margin: 0; padding: 15px; text-align: center; }
+    h1 { font-size: 1.5rem; margin-bottom: 20px; text-shadow: 2px 2px 4px #000; }
+    
+    .wheel-container {
+        background: #ecf0f1;
+        border-radius: 15px;
+        padding: 15px;
+        margin-bottom: 20px;
+        color: #333;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+        color: white;
+        font-weight: bold;
+        font-size: 1rem;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .red-theme .badge { background: #e74c3c; }
+    .green-theme .badge { background: #27ae60; }
+    .yellow-theme .badge { background: #f1c40f; color: #333; }
+
+    .result-box {
+        min-height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #bdc3c7;
+        margin: 10px 0;
+        border-radius: 8px;
+        padding: 10px;
+        font-weight: bold;
+        font-size: 1.1rem;
+        color: #2c3e50;
+        border: 2px solid #95a5a6;
+    }
+
+    .btn {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 50px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        cursor: pointer;
+        color: white;
+        transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn:disabled { background: #95a5a6 !important; cursor: not-allowed; opacity: 0.7; }
+
+    .red-theme .btn { background: #c0392b; box-shadow: 0 4px #962d22; }
+    .green-theme .btn { background: #2ecc71; box-shadow: 0 4px #27ae60; }
+    .yellow-theme .btn { background: #f39c12; box-shadow: 0 4px #d35400; }
+
+    .count { font-size: 0.8rem; color: #7f8c8d; margin-top: 5px; }
+    
+    /* Animation Highlighting */
+    .flash { background-color: #ffeaa7 !important; transform: scale(1.02); }
+    .winner { background-color: #fff !important; border-color: #333 !important; color: #000 !important; }
+
+</style>
+</head>
+<body>
+
+<h1>🎲 隊伍任務挑戰賽</h1>
+
+<div class="wheel-container red-theme">
+    <div class="badge">紅色任務 (難度高)</div>
+    <div class="result-box" id="res-red">準備抽籤</div>
+    <button class="btn" id="btn-red" onclick="spin('red')">開始轉動</button>
+    <div class="count">剩餘題目: <span id="cnt-red">5</span></div>
+</div>
+
+<div class="wheel-container green-theme">
+    <div class="badge">綠色任務 (趣味型)</div>
+    <div class="result-box" id="res-green">準備抽籤</div>
+    <button class="btn" id="btn-green" onclick="spin('green')">開始轉動</button>
+    <div class="count">剩餘題目: <span id="cnt-green">6</span></div>
+</div>
+
+<div class="wheel-container yellow-theme">
+    <div class="badge">黃色任務 (合作型)</div>
+    <div class="result-box" id="res-yellow">準備抽籤</div>
+    <button class="btn" id="btn-yellow" onclick="spin('yellow')">開始轉動</button>
+    <div class="count">剩餘題目: <span id="cnt-yellow">2</span></div>
+</div>
+
+<script>
+    const data = {
+        red: [
+            "搭肩成一直排，矇眼移動(除了最後一位，全隊可說話)",
+            "雙腳跳移動",
+            "拍出全隊離地照",
+            "全部人都骰到數字六",
+            "兩人三腳移動"
+        ],
+        green: [
+            "骰出1-6數字一次，不需按順序",
+            "一半人數矇眼移動",
+            "一半人數雙腳跳移動",
+            "骰骰子決定矇眼人數，移動到下個點位",
+            "骰骰子決定幾人幾腳(例:骰到3即3人2腳)",
+            "骰骰子決定拍照時幾人離地"
+        ],
+        yellow: [
+            "搭肩成一直排，矇眼移動(除了最後一位，全隊可說話)",
+            "雙腳跳"
+        ]
+    };
+
+    let spinning = false;
+
+    function spin(color) {
+        if (spinning) return;
+        const list = data[color];
+        const display = document.getElementById(`res-${color}`);
+        const btn = document.getElementById(`btn-${color}`);
+        const count = document.getElementById(`cnt-${color}`);
+
+        if (list.length === 0) {
+            display.innerText = "⚠️ 此區題目已抽完！";
+            btn.disabled = true;
+            btn.innerText = "已清空";
+            return;
+        }
+
+        spinning = true;
+        btn.disabled = true; // 鎖定按鈕
+        
+        let steps = 0;
+        let speed = 50;
+        let maxSteps = 25; // 動畫跳動次數
+
+        const timer = setInterval(() => {
+            // 隨機顯示一個暫時的結果
+            const rand = Math.floor(Math.random() * list.length);
+            display.innerText = list[rand];
+            display.classList.add('flash');
+            setTimeout(() => display.classList.remove('flash'), 50);
+
+            steps++;
+            if (steps >= maxSteps) {
+                clearInterval(timer);
+                finishSpin(color, list, display, btn, count);
+            }
+        }, speed);
+    }
+
+    function finishSpin(color, list, display, btn, count) {
+        // 真正的抽出與刪除
+        const winnerIndex = Math.floor(Math.random() * list.length);
+        const winnerText = list[winnerIndex];
+
+        // 顯示結果
+        display.innerText = "🎉 " + winnerText;
+        display.classList.add('winner');
+        
+        // 刪除該項目
+        list.splice(winnerIndex, 1);
+        count.innerText = list.length;
+
+        spinning = false;
+        
+        // 如果還有剩，恢復按鈕
+        if (list.length > 0) {
+            btn.disabled = false;
+        } else {
+            btn.innerText = "任務全數完成";
+            btn.style.background = "#7f8c8d";
+            btn.style.boxShadow = "none";
+        }
+    }
+</script>
+
+</body>
+</html>
